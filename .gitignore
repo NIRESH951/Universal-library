@@ -1,0 +1,15 @@
+﻿.env
+.env.*
+!.env.example
+
+.venv/
+.venv*/
+venv/
+env/
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+chroma_db/
+.streamlit/secrets.toml
