@@ -19,3 +19,10 @@ chroma_db/
 Thumbs.db
 .vscode/
 .idea/
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+venv/
+chroma_db/
