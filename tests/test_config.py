@@ -1,4 +1,4 @@
-﻿"""Unit tests for config.py and mocked GroqChatClient."""
+"""Unit tests for config.py and mocked GroqChatClient."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def test_model_context_limits_differ() -> None:
 def test_is_api_key_configured_rejects_placeholders() -> None:
     assert is_api_key_configured("") is False
     assert is_api_key_configured("your_groq_api_key_here") is False
-    assert is_api_key_configured("dummy_groq_key_for_unit_test") is True
+    assert is_api_key_configured("dummy_real_looking_test_key_123") is True
 
 
 def test_groq_client_rejects_placeholder_key() -> None:
@@ -92,13 +92,13 @@ def test_groq_client_handles_auth_rate_limit_and_network_errors() -> None:
     fake_response = MagicMock()
     fake_response.status_code = 401
     mock_sdk.chat.completions.create.side_effect = AuthenticationError(
-        message="Invalid key dummy_groq_key_for_unit_test",
+        message="Invalid key dummy_secret_123",
         response=fake_response,
         body=None,
     )
     with pytest.raises(GroqClientError) as auth_exc:
         list(client.stream_chat_completion([], "openai/gpt-oss-120b", 64, 0.5))
-    assert "dummy_groq_key_for_unit_test" not in str(auth_exc.value)
+    assert "dummy_secret_123" not in str(auth_exc.value)
     assert "authentication failed" in str(auth_exc.value).lower()
 
     fake_rate_resp = MagicMock()
@@ -114,4 +114,3 @@ def test_groq_client_handles_auth_rate_limit_and_network_errors() -> None:
     mock_sdk.chat.completions.create.side_effect = APIConnectionError(request=MagicMock())
     with pytest.raises(GroqClientError, match="connect"):
         list(client.stream_chat_completion([], "openai/gpt-oss-120b", 64, 0.5))
-

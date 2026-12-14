@@ -1,6 +1,6 @@
-# Context Window + RAG AI Chatbot
+# ATLAS — Context Window + RAG + Live Web Search Chatbot
 
-A single Streamlit chatbot project that combines the original Groq chatbot interface and context-window manager with document-based Retrieval-Augmented Generation (RAG).
+A single Streamlit chatbot project that combines Groq answer generation, a context-window manager, document-based Retrieval-Augmented Generation (RAG), and live web search for time-sensitive questions.
 
 ## What is combined
 
@@ -18,6 +18,9 @@ A single Streamlit chatbot project that combines the original Groq chatbot inter
 - Local embeddings through Ollama (`nomic-embed-text`).
 - Persistent local vector storage and similarity retrieval through ChromaDB.
 - Retrieved source filenames and expandable retrieved excerpts in the chat UI.
+- Live web search for current facts, news, prices, office holders, and other time-sensitive questions.
+- Live web results bypass ChromaDB and prior chat turns so old indexed passages or previous answers cannot override current search results.
+- Clickable web sources and publication/update dates where the search provider supplies them.
 
 ## Architecture
 
@@ -38,17 +41,28 @@ ChromaDB (local persistent vector store)
        |
 User question
        |
-       v
-Question embedding -> retrieve top matching chunks
-       |
-       v
-Context Manager (retrieved chunks count toward the token budget)
-       |
-       v
-Groq Chat Completion API (streaming)
-       |
-       v
-Answer + source filenames
+       +---------------------------+
+       |                           |
+       v                           v
+Time-sensitive?               Normal question
+       |                           |
+      Yes                          v
+       |                     Question embedding
+       v                           |
+Live web search                   v
+       |                     ChromaDB retrieval
+       v                           |
+Live source snippets               |
+       |                           |
+       +-------------+-------------+
+                     v
+              Context manager
+                     |
+                     v
+           Groq Chat Completion API
+                     |
+                     v
+          Answer + clickable sources
 ```
 
 **Important provider split:** Groq generates the answer. Ollama is only used for local embeddings; you do not need to download an Ollama chat model for this combined version.
@@ -60,6 +74,7 @@ Answer + source filenames
 - An internet connection for Groq API requests and Python package installation.
 - A Groq API key.
 - Ollama installed and running locally for document indexing and search.
+- Internet access for live web search.
 
 ## Windows setup (PowerShell)
 
@@ -78,7 +93,7 @@ cd C:\PROJECTS\context_window_rag_chatbot
 Get-ChildItem
 ```
 
-You should see `app.py`, `config.py`, `context_manager.py`, `groq_client.py`, `rag.py`, and `requirements.txt`.
+You should see `app.py`, `config.py`, `context_manager.py`, `groq_client.py`, `rag.py`, `web_search.py`, and `requirements.txt`.
 
 ### 2. Create and activate a virtual environment
 
@@ -120,6 +135,8 @@ ollama pull nomic-embed-text
 ollama list
 ```
 
+Live web search is installed with the project requirements and works through DDGS without another API key. For a managed search service, optionally add `TAVILY_API_KEY` to `.env`; when configured, ATLAS tries Tavily first and then DDGS if needed.
+
 The combined app needs only `nomic-embed-text` from Ollama. It does not need `llama3.2:3b`, because Groq is used for answer generation.
 
 ### 6. Run the chatbot
@@ -147,6 +164,12 @@ http://localhost:8501
 7. The app embeds the question with the same Ollama embedding model, retrieves the closest chunks from ChromaDB, and adds those excerpts to the Groq request.
 8. The assistant displays source filenames and provides an expander with the retrieved excerpts.
 
+## Live web search
+
+Questions containing time-sensitive language (for example, "now", "today", "latest", or "current") and current office-holder questions (for example, "Who is the CM of Tamil Nadu?") are routed to live web search. These requests do **not** query ChromaDB and do not include earlier chat turns in the Groq prompt, preventing old document passages or stale conversation answers from overriding current search results. ATLAS shows clickable web sources and publication/update dates when available.
+
+DDGS is the default no-key metasearch provider. Configure `TAVILY_API_KEY` for Tavily as the preferred provider. If both providers fail or return no usable sources, ATLAS displays a live-search error and does not silently fall back to old documents.
+
 You can also switch off **Use uploaded documents in answers** to use the chatbot for normal general conversation.
 
 ## Important privacy note
@@ -163,6 +186,7 @@ context_window_rag_chatbot/
 ├── context_manager.py           # Token estimation and context-window trimming
 ├── groq_client.py               # Groq streaming API wrapper
 ├── rag.py                       # Extraction, chunking, Ollama embeddings, ChromaDB
+├── web_search.py                # Live-search detection and web source retrieval
 ├── requirements.txt              # Combined dependencies
 ├── .env.example                  # Safe environment template (no API key)
 ├── .gitignore                    # Excludes secrets, vector DB and local caches
@@ -195,3 +219,8 @@ pytest -v
 - Retrieval returns the nearest `top_k` chunks; the first version does not yet apply a relevance threshold or reranker.
 - ChromaDB persists locally in `chroma_db`. The index remains after restarting the app.
 - This is a local-development starter. Before multi-user or production use, add user isolation, document deletion controls, upload-size limits, stronger file validation, OCR where needed, and retrieval evaluation.
+
+
+## Railway Free deployment
+
+See `RAILWAY_FREE_DEPLOYMENT.md`. The Railway Free demo uses Gemini Embeddings 2 rather than hosting Ollama, and disables public visitor uploads until authentication and per-user document isolation are implemented. Local Windows use remains Ollama-based.
