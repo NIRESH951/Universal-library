@@ -168,7 +168,7 @@ http://localhost:8501
 
 Questions containing time-sensitive language (for example, "now", "today", "latest", or "current") and current office-holder questions (for example, "Who is the CM of Tamil Nadu?") are routed to live web search. These requests do **not** query ChromaDB and do not include earlier chat turns in the Groq prompt, preventing old document passages or stale conversation answers from overriding current search results. ATLAS shows clickable web sources and publication/update dates when available.
 
-DDGS is the default no-key metasearch provider. Configure `TAVILY_API_KEY` for Tavily as the preferred provider. If both providers fail or return no usable sources, ATLAS displays a live-search error and does not silently fall back to old documents.
+DDGS is the default no-key metasearch provider and is configured for India English (`DDGS_REGION=in-en`) by default. Current office-holder questions are expanded with the current year, searched against official-source queries, and cross-checked against recent news. Results that do not explicitly match the requested office and subject are rejected rather than passed to Groq. Configure `TAVILY_API_KEY` for Tavily as the preferred provider; its live-fetch option is enabled. If providers fail or return no relevant sources, ATLAS displays a live-search error and does not silently fall back to old documents.
 
 You can also switch off **Use uploaded documents in answers** to use the chatbot for normal general conversation.
 
